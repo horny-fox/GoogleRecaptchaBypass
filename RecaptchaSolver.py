@@ -33,11 +33,10 @@ class RecaptchaSolver:
         """
         
         # Handle main reCAPTCHA iframe
-        self.driver.wait.ele_displayed(
-            "@title=reCAPTCHA", timeout=self.TIMEOUT_STANDARD
-        )
+        anchor_selector = "xpath://iframe[contains(@src, '/recaptcha/api2/anchor')]"
+        self.driver.wait.ele_displayed(anchor_selector, timeout=self.TIMEOUT_STANDARD)
         time.sleep(0.1)
-        iframe_inner = self.driver("@title=reCAPTCHA")
+        iframe_inner = self.driver(anchor_selector)
 
         # Click the checkbox
         iframe_inner.wait.ele_displayed(
@@ -50,7 +49,9 @@ class RecaptchaSolver:
             return
 
         # Handle audio challenge
-        iframe = self.driver("xpath://iframe[contains(@title, 'recaptcha')]")
+        iframe = self.driver(
+            "xpath://iframe[contains(@src, '/recaptcha/api2/bframe')]"
+        )
         iframe.wait.ele_displayed(
             "#recaptcha-audio-button", timeout=self.TIMEOUT_STANDARD
         )
@@ -68,10 +69,14 @@ class RecaptchaSolver:
             text_response = self._process_audio_challenge(src)
             iframe("#audio-response").input(text_response.lower())
             iframe("#recaptcha-verify-button").click()
-            time.sleep(0.4)
 
-            if not self.is_solved():
-                raise Exception("Failed to solve the captcha")
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                if self.is_solved():
+                    return
+                time.sleep(0.25)
+
+            raise Exception("Failed to solve the captcha")
 
         except Exception as e:
             raise Exception(f"Audio challenge failed: {str(e)}")
@@ -110,12 +115,14 @@ class RecaptchaSolver:
     def is_solved(self) -> bool:
         """Check if the captcha has been solved successfully."""
         try:
-            return (
-                "style"
-                in self.driver.ele(
-                    ".recaptcha-checkbox-checkmark", timeout=self.TIMEOUT_SHORT
-                ).attrs
+            anchor_frame = self.driver(
+                "xpath://iframe[contains(@src, '/recaptcha/api2/anchor')]",
+                timeout=self.TIMEOUT_SHORT,
             )
+            checkbox = anchor_frame.ele(
+                "#recaptcha-anchor", timeout=self.TIMEOUT_SHORT
+            )
+            return checkbox.attrs.get("aria-checked") == "true"
         except Exception:
             return False
 

@@ -12,4 +12,5 @@ dependencies = [
     "DrissionPage",
     "pydub",
     "SpeechRecognition",
+    "python-dotenv",
 ]
