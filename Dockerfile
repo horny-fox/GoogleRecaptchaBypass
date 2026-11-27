@@ -22,7 +22,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY RecaptchaSolver.py ghostvps_test.py ghostvps_order.py server.py ./
+COPY RecaptchaSolver.py cryptomus_pay.py ghostvps_test.py ghostvps_order.py server.py ./
 
 EXPOSE 8790
 

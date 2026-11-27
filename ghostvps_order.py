@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlparse
 from dotenv import load_dotenv
 from DrissionPage import ChromiumOptions, ChromiumPage
 
+from cryptomus_pay import read_payment_details
 from RecaptchaSolver import RecaptchaSolver
 
 LOGIN_URL = "https://console.ghostvps.com/clientarea.php"
@@ -90,6 +91,11 @@ def parse_args() -> argparse.Namespace:
         "--submit",
         action="store_true",
         help="Actually submit the order and create an unpaid invoice.",
+    )
+    parser.add_argument(
+        "--pay-details",
+        action="store_true",
+        help="After the invoice is created, read the Cryptomus deposit address (USDT, TRON). Nothing is sent.",
     )
     parser.add_argument(
         "--json",
@@ -236,6 +242,20 @@ def main() -> None:
                 }
             )
             log(f"[invoice] id={invoice_id} url={invoice_url} paymentUrl={payment_url}")
+
+            result["payment"] = None
+            result["paymentError"] = None
+            if args.pay_details:
+                # The invoice exists either way. A missing network is reported, not raised,
+                # so the caller can refuse the order with a clear reason.
+                try:
+                    if not payment_url:
+                        raise RuntimeError("Invoice page has no payment form")
+                    result["payment"] = read_payment_details(driver, payment_url)
+                    log(f"[payment] details read for invoice {invoice_id}")
+                except Exception as error:
+                    result["paymentError"] = str(error)
+                    log(f"[payment] {error}")
 
         if args.json:
             print(json.dumps(result, ensure_ascii=False))

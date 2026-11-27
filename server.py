@@ -106,6 +106,8 @@ class Handler(BaseHTTPRequestHandler):
                 args.extend(["--payment", str(body["payment"])])
             if body.get("submit"):
                 args.append("--submit")
+            if body.get("payDetails"):
+                args.append("--pay-details")
             try:
                 code, stdout, stderr = run_script(
                     "ghostvps_order.py", args, login, password, timeout_s
