@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 
 from dotenv import load_dotenv
@@ -23,10 +24,17 @@ def main() -> None:
     password = required_env("GHOSTVPS_PASSWORD")
 
     options = ChromiumOptions()
+    browser_path = os.getenv("CHROME_PATH")
+    if browser_path:
+        options.set_browser_path(browser_path)
     options.set_argument("-no-first-run")
     options.set_argument("-no-default-browser-check")
     options.set_argument("-disable-background-mode")
     options.set_argument("-accept-lang=en-US")
+    if os.getenv("DOCKER") == "1" or sys.platform.startswith("linux"):
+        options.set_argument("--no-sandbox")
+        options.set_argument("--disable-dev-shm-usage")
+        options.set_argument("--disable-gpu")
     options.auto_port()
 
     driver = ChromiumPage(addr_or_opts=options)
