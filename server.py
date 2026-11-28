@@ -100,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
             args = ["--json"]
             if body.get("productUrl"):
                 args.extend(["--product-url", str(body["productUrl"])])
-            if body.get("traffic"):
+            if "traffic" in body and body["traffic"] is not None:
                 args.extend(["--traffic", str(body["traffic"])])
             if body.get("payment"):
                 args.extend(["--payment", str(body["payment"])])

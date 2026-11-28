@@ -146,33 +146,38 @@ def main() -> None:
         time.sleep(2)
         log(f"[product] url={driver.url}")
 
-        # 3. Select traffic option
-        selected_traffic = driver.run_js(
-            """
-            const needle = arguments[0].toLowerCase();
-            const sel = [...document.querySelectorAll('select')].find(s =>
-              [...s.options].some(o => o.text.toLowerCase().includes(needle))
-            );
-            if (!sel) return null;
-            const opt = [...sel.options].find(o => o.text.toLowerCase().includes(needle));
-            sel.value = opt.value;
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
-            return opt.text.trim();
-            """,
-            args.traffic,
-        )
-        if not selected_traffic:
-            raise RuntimeError(f"Traffic option matching '{args.traffic}' not found")
-        log(f"[config] selected={selected_traffic}")
+        # 3. Select traffic option (only when requested, e.g. proxy plans; virtual numbers have none)
+        selected_traffic = ""
+        if args.traffic:
+            selected_traffic = driver.run_js(
+                """
+                const needle = arguments[0].toLowerCase();
+                const sel = [...document.querySelectorAll('select')].find(s =>
+                  [...s.options].some(o => o.text.toLowerCase().includes(needle))
+                );
+                if (!sel) return null;
+                const opt = [...sel.options].find(o => o.text.toLowerCase().includes(needle));
+                sel.value = opt.value;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                return opt.text.trim();
+                """,
+                args.traffic,
+            )
+            if not selected_traffic:
+                raise RuntimeError(f"Traffic option matching '{args.traffic}' not found")
+            log(f"[config] selected={selected_traffic}")
+        else:
+            log("[config] traffic option skipped")
 
         # 4. Continue to checkout
-        click_first(
-            driver,
-            ["#btnCompleteProductConfig", "text:Далее", "text:Continue"],
-            timeout=5,
-        )
-        if not wait_for_url_match(driver, r"cart\.php\?a=checkout", timeout=10):
-            raise RuntimeError(f"Did not reach checkout page; current URL: {driver.url}")
+        if not re.search(r"cart\.php\?a=checkout", driver.url):
+            click_first(
+                driver,
+                ["#btnCompleteProductConfig", "text:Далее", "text:Continue"],
+                timeout=5,
+            )
+            if not wait_for_url_match(driver, r"cart\.php\?a=checkout", timeout=10):
+                raise RuntimeError(f"Did not reach checkout page; current URL: {driver.url}")
         log(f"[checkout] url={driver.url}")
 
         # 5. Select payment method and accept Terms of Service
